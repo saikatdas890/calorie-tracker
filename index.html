@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Calorie Tracker</title>
 <meta name="description" content="A food tracker for Indian meals: photograph a plate and see calories, macros and micronutrients fill a thali.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com https://generativelanguage.googleapis.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0f3f2f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -138,6 +138,9 @@ dialog::backdrop{background:rgba(0,0,0,.34)}
 .it{display:grid;gap:9px;padding:13px;border-radius:18px;background:var(--sink);border:1px solid rgba(var(--fg),.1)}
 .step{display:grid;grid-template-columns:46px 86px 46px minmax(0,1fr);gap:7px;align-items:center}.step input{text-align:center;padding:6px}
 .sum{display:grid;grid-template-columns:1.25fr repeat(4,1fr);gap:6px;text-align:center;padding:12px 8px;border-radius:18px;background:var(--sink)}.sum b{display:block;font-size:20px;line-height:1.1}.sum span{font-size:13px;color:var(--dim)}
+.actions .btn:disabled{opacity:1;background:var(--pop);color:var(--dim)}.opts{display:grid;gap:8px}.opt{display:grid;gap:2px;text-align:left;padding:11px 14px;border-radius:12px;background:rgba(var(--fg),.08);border:1px solid rgba(var(--fg),.18)}.opt:hover{background:rgba(var(--fg),.14)}.opt[aria-pressed=true]{border-color:var(--cal);box-shadow:inset 0 0 0 1px var(--cal);background:rgba(var(--fg),.16)}.opt .sp{gap:12px}.opt .sp .small{flex:none}
+.reads{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:4px 2px;text-align:left}.reads .small{text-decoration:underline;text-underline-offset:3px}
+.scan.still::after{display:none}.scan.still{min-height:0}.scan.still img{height:150px;opacity:1}
 .warn{background:rgba(255,194,61,.14);border:1px solid rgba(255,194,61,.4);border-radius:12px;padding:9px 13px;font-size:14px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .actions{position:sticky;bottom:-26px;display:flex;gap:9px;padding:10px 0 2px;}.actions .btn{box-shadow:0 6px 18px rgba(0,0,0,.28)}.actions .btn:not(.go){background:var(--pop)}.actions .go{flex:1}

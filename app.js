@@ -264,7 +264,7 @@ function vFoods() {
   const l = listFoods();
   return `<div class="glass card"><h2 style="font-size:28px">${F.length.toLocaleString("en-IN")} foods and dishes</h2><input id="q" type="search" placeholder="Search dal, dosa, bhindi" aria-label="Search foods" value="${esc(S.q)}" style="margin:14px 0 11px"><div class="row" style="flex-wrap:wrap"><span class="dim small">Most, per serving</span><div class="chips">${SORT.map(([k, n]) => `<button class="chip" data-act="sort" data-k="${k}" aria-pressed="${S.sort === k}">${n}</button>`).join("")}</div></div><div id="flist" style="margin-top:12px">${foodList(l)}</div></div>`;
 }
-const foodList = l => l.slice(0, 40).map(f => foodRow(f)).join("") + (l.length > 40 ? `<p class="dim small" style="padding-top:12px">${(l.length - 40).toLocaleString("en-IN")} more. Keep typing to narrow them down.</p>` : l.length ? "" : `<p style="padding:12px 0">No dish called that. <button class="btn" data-act="describe" style="margin-left:6px">Estimate it with Claude</button></p>`);
+const foodList = l => l.slice(0, 40).map(f => foodRow(f)).join("") + (l.length > 40 ? `<p class="dim small" style="padding-top:12px">${(l.length - 40).toLocaleString("en-IN")} more. Keep typing to narrow them down.</p>` : l.length ? "" : `<p style="padding:12px 0">No dish called that. ${way() === "device" ? `<button class="btn" data-act="keys" style="margin-left:6px">Estimate with Gemini or Claude</button>` : `<button class="btn" data-act="describe" style="margin-left:6px">Estimate it with ${reads()}</button>`}</p>`);
 
 /* ---------- sheets ---------- */
 const dlg = $("#dlg"), sheet = h => { $("#sheet").innerHTML = h; if (!dlg.open) dlg.showModal(); $("#sheet").scrollTop = 0; };
@@ -272,25 +272,26 @@ const head = (t, back) => `<div class="row sp">${back ? `<button class="ico" dat
 const nowSlot = () => { const h = new Date().getHours(); return h < 11 ? "Breakfast" : h < 16 ? "Lunch" : h < 19 ? "Snack" : "Dinner"; };
 const newDraft = slot => ({ id: null, d: S.date, t: 0, slot: slot || openSlot(dayMeals(S.date)) || (S.date === today() ? nowSlot() : "Snack"), name: "", text: "", thumb: "", items: [], note: "" });
 const slotSeg = () => `<div class="row" style="flex-wrap:wrap"><div class="seg" role="group" aria-label="Meal">${SLOTS.map(s => `<button data-act="slot" data-s="${s}" aria-pressed="${S.draft.slot === s}" style="padding:4px 11px">${s}</button>`).join("")}</div></div>`;
-function addSheet(err = "") {
+function addSheet(err = "", spare = false) {
   S.draft ??= newDraft(); const rec = [], seen = new Set();
   if (!S.sample) for (const m of [...S.meals.values()].sort((a, b) => b.t - a.t)) { if (seen.has(m.name) || rec.length >= 4) continue; seen.add(m.name); rec.push(m); }
   sheet(`${head(S.draft.d === today() ? "Add a meal" : "Add a meal for " + nice(S.draft.d))}${slotSeg()}
   ${shots.length ? `<div class="shots">${shots.map((s, i) => `<div><img src="${s.url}" alt="Meal photo ${i + 1}"><button class="x" data-act="unshot" data-i="${i}" aria-label="Remove photo ${i + 1}">${X}</button></div>`).join("")}${shots.length < maxShots ? `<button class="btn" data-act="photo" style="height:104px">Add photo</button>` : ""}</div>` : `<div class="snap"><button class="drop" data-act="photo"><b>Take or choose a photo</b><span class="dim">Shoot from above, with the whole plate in view</span></button></div>`}
   <label class="f">${shots.length ? "Anything the photo can't show?" : "Or describe the meal"}<textarea id="txt" rows="2" placeholder="2 roti with ghee, 1 katori dal, bhindi">${esc(S.draft.text)}</textarea></label>
   ${err ? `<p class="warn" role="alert">${esc(err)}</p>` : ""}
-  <button class="btn go" data-act="analyse">Work out the nutrition</button>
+  ${spare ? `<button class="btn" data-act="spare">Read it on this device instead</button>` : ""}<button class="btn go" data-act="analyse">Work out the nutrition</button>
+  ${OWN ? `<button class="reads" data-act="reader"><span>${way() === "device" ? "Reads photos <b>on this device</b>" : `Read by <b>${WAYS[way()].n}</b>`}</span><span class="dim small">${needsKey() ? "Add key" : way() === "device" && !had() ? "25 MB first time" : "Change"}</span></button>` : ""}
   <button class="btn" data-act="pick">Search the food list instead</button>
   ${rec.length ? `<div><h3 style="margin-bottom:8px">Log again</h3><div class="chips">${rec.map(m => `<button class="chip" data-act="again" data-id="${esc(m.id)}">${esc(m.name)}</button>`).join("")}</div></div>` : ""}`);
 }
-const itemSrc = it => it.src === "ai" ? "Claude's estimate" : (byCode.get(it.code) ? SOURCE[byCode.get(it.code).src] : "Food table");
+const itemSrc = it => it.src === "ai" ? "AI estimate" : (byCode.get(it.code) ? SOURCE[byCode.get(it.code).src] : "Food table");
 function review() {
   const d = S.draft;
   sheet(`${head(d.id ? "Edit meal" : "Check the meal")}<div class="sum stick" id="sum"></div>${d.note ? `<p class="warn">${esc(d.note)}</p>` : ""}
   <div style="display:grid;gap:10px">${d.items.map((it, i) => { const alt = it.e && it.db && Math.abs(it.db[0] - it.e[0]) / Math.max(it.e[0], 30) > .4;
     return `<div class="it"><div class="row sp" style="align-items:start"><div><h3>${esc(it.n)}</h3><span class="dim small">${esc(itemSrc(it))}${it.seen && it.seen.toLowerCase() !== it.n.toLowerCase() ? `, seen as ${esc(it.seen)}` : ""}${it.sure === "low" ? ", unsure" : ""}</span></div><button class="ico" data-act="rm" data-i="${i}" aria-label="Remove ${esc(it.n)}" style="margin:-6px -6px 0 0">${X}</button></div>
     <div class="step"><button class="btn" style="padding:0" data-act="less" data-i="${i}" aria-label="Less">${I('<path d="M5 12h14"/>')}</button><input id="g${i}" data-g="${i}" type="number" inputmode="numeric" min="1" max="5000" value="${Math.round(it.g)}" aria-label="Grams of ${esc(it.n)}"><button class="btn" style="padding:0" data-act="more" data-i="${i}" aria-label="More">${I('<path d="M12 5v14M5 12h14"/>')}</button><span class="small" id="s${i}"></span></div>
-    <div class="row" style="flex-wrap:wrap;gap:7px"><button class="chip" data-act="swap" data-i="${i}">Change dish</button>${it.e && it.db ? `<button class="chip" data-act="src" data-i="${i}">${it.src === "db" ? "Use Claude's estimate" : "Use the food table"}</button>` : ""}</div>${alt ? `<p class="warn">Per 100 g, the table says ${fmt(it.db[0])} kcal and Claude estimates ${fmt(it.e[0])}. Using ${it.src === "db" ? "the table" : "the estimate"}, so switch if it was cooked differently.</p>` : ""}</div>`; }).join("") || `<p class="dim">No items yet. Add one from the food list.</p>`}</div>
+    <div class="row" style="flex-wrap:wrap;gap:7px"><button class="chip" data-act="swap" data-i="${i}">Change dish</button>${it.e && it.db ? `<button class="chip" data-act="src" data-i="${i}">${it.src === "db" ? "Use the AI estimate" : "Use the food table"}</button>` : ""}</div>${alt ? `<p class="warn">Per 100 g, the table says ${fmt(it.db[0])} kcal and the AI estimates ${fmt(it.e[0])}. Using ${it.src === "db" ? "the table" : "the estimate"}, so switch if it was cooked differently.</p>` : ""}</div>`; }).join("") || `<p class="dim">No items yet. Add one from the food list.</p>`}</div>
   <button class="btn" data-act="pick">Add another item</button>
   <div class="it">${slotSeg()}<div class="grid2"><label class="f">Name<input id="mname" value="${esc(d.name)}" maxlength="80"></label><label class="f">Date<input id="mdate" type="date" value="${d.d}" max="${today()}"></label></div></div>
   <div class="actions">${d.id ? `<button class="btn" data-act="del">Delete</button>` : ""}<button class="btn go" data-act="save" ${d.items.length ? "" : "disabled"}>Save meal</button></div>`);
@@ -302,7 +303,7 @@ function sums() {
   d.items.forEach((it, i) => { const e = $("#s" + i); if (!e) return; const q = it.g / (it.ug || 100); e.textContent = `${fmt(it.v[0] * it.g / 100)} kcal` + (it.u && it.u !== "100 g" ? `, about ${Math.round(q * 4) / 4} ${it.u}` : ""); });
 }
 function pickSheet() { sheet(`${head(picking?.i >= 0 ? "Change dish" : "Search foods", picking?.back)}<input id="pq" type="search" placeholder="Search dal, dosa, bhindi" aria-label="Search foods"><div id="plist"></div>`); drawPick(""); $("#pq").focus(); }
-const drawPick = q => { const l = search(q).slice(0, 25); $("#plist").innerHTML = l.map(f => foodRow(f, "choose")).join("") || `<p class="dim">No dish called that. Go back and describe it, and Claude will estimate it.</p>`; };
+const drawPick = q => { const l = search(q).slice(0, 25); $("#plist").innerHTML = l.map(f => foodRow(f, "choose")).join("") || `<p class="dim">${OWN && way() === "device" ? "No dish called that. Try another name, or use Gemini or Claude to estimate it." : `No dish called that. Go back and describe it, and ${reads()} will estimate it.`}</p>`; };
 function foodSheet(f) {
   const t = targets(), g = f.ug / 100;
   sheet(`${head(f.n)}<p class="dim">Per ${esc(f.u)}, ${f.ug} g. Source: ${SOURCE[f.src]}.</p><div class="sum"><div><b>${fmt(f.v[0] * g)}</b><span>kcal</span></div>${MACRO.map(([k, n]) => `<div><b>${fmt(f.v[at[k]] * g)} g</b><span>${n}</span></div>`).join("")}</div>
@@ -317,14 +318,14 @@ function looks() {
 function settings(err = "") {
   if (!profReady) return sheet(`${head("Your targets")}<p>Your saved targets are still loading. Try again in a moment.</p>`);
   const p = S.prof, t = targets(), o = (v, l, c) => `<option value="${v}" ${String(c ?? "") === String(v) ? "selected" : ""}>${l}</option>`;
-  sheet(`${head("Your targets")}<button class="btn phone" data-act="looks">Change theme</button>${OWN ? `<button class="btn" data-act="keys">${OWN.get() ? "Change" : "Add"} API key for photo reading</button>` : ""}<p>Now using <b>${fmt(t.kcal)} kcal</b>, ${t.p} g protein, ${t.c} g carbs, ${t.f} g fat, from ${t.how}.</p>
+  sheet(`${head("Your targets")}<button class="btn phone" data-act="looks">Change theme</button>${OWN ? `<button class="btn" data-act="keys">Photo reading: ${WAYS[way()].n}</button>` : ""}<p>Now using <b>${fmt(t.kcal)} kcal</b>, ${t.p} g protein, ${t.c} g carbs, ${t.f} g fat, from ${t.how}.</p>
   <div class="grid2"><label class="f">Sex<select id="psex">${o("", "Not set", p.sex)}${o("m", "Man", p.sex)}${o("f", "Woman", p.sex)}</select></label><label class="f">Age<input id="page" type="number" inputmode="numeric" min="18" max="100" value="${esc(p.age || "")}"></label><label class="f">Weight, kg<input id="pwt" type="number" inputmode="decimal" min="30" max="250" value="${esc(p.wt || "")}"></label><label class="f">Height, cm<input id="pht" type="number" inputmode="numeric" min="120" max="220" value="${esc(p.ht || "")}"></label>
   <label class="f">Activity<select id="pact">${o(0, "Mostly sitting", p.act ?? 0)}${o(1, "Moderate", p.act)}${o(2, "Heavy", p.act)}</select></label><label class="f">Goal<select id="pgoal">${o("keep", "Maintain", p.goal)}${o("lose", "Lose slowly", p.goal)}${o("gain", "Gain slowly", p.goal)}</select></label></div>
   <label class="f">Suggest<select id="pdiet">${o("", "Any food", p.diet)}${o("egg", "Vegetarian and egg", p.diet)}${o("veg", "Vegetarian only", p.diet)}</select></label>
   <label class="f">Or set calories yourself (1,200 or more)<input id="pkcal" type="number" inputmode="numeric" min="1200" max="6000" value="${esc(p.kcal || "")}" placeholder="Leave empty to calculate"></label>
   ${err ? `<p class="warn" role="alert">${esc(err)}</p>` : ""}<button class="btn go" data-act="saveprof">Save targets</button>
   <p class="dim small">Targets are for adults and are a starting estimate, not medical advice. If you are pregnant, breastfeeding, managing a condition or have had an eating disorder, get yours from a doctor or dietitian.</p>
-  <details><summary>Where the numbers come from</summary><div class="small" style="display:grid;gap:8px;padding-top:6px"><p>Dishes: Indian Nutrient Databank (Vijayakumar et al., 2024), built on the ICMR-NIN food tables. Raw foods: Indian Food Composition Tables 2017. A few staples: UK CoFID.</p><p>INDB counts a full 480 ml of frying oil as eaten. Here, fried dishes are recalculated with oil equal to 12% of the raw weight, leaving out gravy water, plus 20% water loss for dry fried snacks. Dosa, poha, vada and bhatura are adjusted to their cooked weight, and batch-sized servings are cut to one typical piece. Those factors are this app's own estimates. Soups with faulty stock values were left out, so Claude estimates them.</p><p>Photo portions are estimates. Hidden oil, ghee and sugar are the usual misses, so adjust the grams when you know better.</p><p>${OWN ? "Meals and settings stay in this browser, so clearing its data deletes them. Export a CSV to keep a copy." : "Meals and settings are private to you."} Photos go to Claude for analysis, and only a small thumbnail is saved.</p></div></details>`);
+  <details><summary>Where the numbers come from</summary><div class="small" style="display:grid;gap:8px;padding-top:6px"><p>Dishes: Indian Nutrient Databank (Vijayakumar et al., 2024), built on the ICMR-NIN food tables. Raw foods: Indian Food Composition Tables 2017. A few staples: UK CoFID.</p><p>INDB counts a full 480 ml of frying oil as eaten. Here, fried dishes are recalculated with oil equal to 12% of the raw weight, leaving out gravy water, plus 20% water loss for dry fried snacks. Dosa, poha, vada and bhatura are adjusted to their cooked weight, and batch-sized servings are cut to one typical piece. Those factors are this app's own estimates. Soups with faulty stock values were left out, so search won't find them.</p><p>Photo portions are estimates. Hidden oil, ghee and sugar are the usual misses, so adjust the grams when you know better.</p><p>${OWN ? "Meals and settings stay in this browser, so clearing its data deletes them. Export a CSV to keep a copy." : "Meals and settings are private to you."} ${way() === "device" ? "Photos are read on this device and go nowhere else." : `Photos go to ${who()} for analysis.`} Only a small thumbnail is saved.</p></div></details>`);
 }
 
 /* ---------- photo and text analysis ---------- */
@@ -364,22 +365,84 @@ function estimate(a) {
   const e = a.map((v, i) => num(v, 0, i ? 5000 : 900));
   return e[1] + e[2] + e[3] > 105 || 4 * e[1] + 4 * e[2] + 9 * e[3] > e[0] * 1.6 + 25 ? null : e;
 }
-const OWN = window.claude?.standalone ? window.claude.key : null;   // set only outside Claude, where the visitor brings an API key
-const ERR = { bad_key: "Anthropic did not accept that API key. Check it in settings.", no_credit: "Your Anthropic account is out of credit. Add some in the Anthropic Console, then try again.", offline: "Anthropic could not be reached. Check your connection and try again.", rate_limited: "Claude is busy or you have reached a usage limit. Wait a little, then try again.", not_granted: "Claude isn't allowed for this page, so photos can't be read. You can still search the food list.", sampling_disabled: "Claude isn't available on this account. You can still search the food list.", session_expired: "Your session expired. Sign in again, then retry.", image_rejected: "That photo could not be used. Try another one.", images_unavailable: "Photos can't be sent from this view. Describe the meal instead.", refused: "Claude could not analyse that. Try another photo or describe the meal.", invalid_json: "The answer came back incomplete. Try again." };
-function keySheet(err = "") {
-  const has = !!OWN.get();
-  sheet(`${head("Photo reading", S.draft)}<p>Photos and descriptions are read by Claude, using your own Anthropic API key. You pay Anthropic for what you use.</p>
-  <label class="f">API key<input id="akey" type="password" autocomplete="off" spellcheck="false" placeholder="${has ? "A key is saved. Paste a new one to replace it" : "sk-ant-"}"></label>
-  <label class="row"><input id="akeep" type="checkbox" checked style="width:22px;min-height:22px;flex:none"> Remember it in this browser</label>
-  ${err ? `<p class="warn" role="alert">${esc(err)}</p>` : ""}<button class="btn go" data-act="savekey">Save key</button>${has ? `<button class="btn" data-act="dropkey">Remove saved key</button>` : ""}
-  <p class="dim small">Create a separate key for this app in the <a href="https://platform.claude.com/settings/keys" style="color:inherit" target="_blank" rel="noopener">Anthropic Console</a> and give it a low spending limit. It is stored in this browser and sent only to Anthropic. Other pages on the same web address could read it, so don't save it on a shared computer.</p>`);
+const OWN = window.claude?.standalone ? window.claude.reader : null;   // set only outside Claude, where the visitor picks who reads the photo
+const WAYS = {
+  device: { n: "On this device", tag: "Free, no key", does: "Suggests dishes. You tap the right ones and set the portions.", note: "Your photo never leaves this device. The first photo downloads the reader, about 25 MB, once." },
+  gemini: { n: "Google Gemini", tag: "Free key", who: "Google", does: "Names the dishes and estimates the portions.", note: "On a free key, Google may use your photos to improve its products, and it limits how many you can send.", site: ["Google AI Studio", "https://aistudio.google.com/apikey"], hint: "Paste your Gemini key" },
+  claude: { n: "Claude", tag: "Paid key", who: "Anthropic", does: "Names the dishes and estimates the portions.", note: "You pay Anthropic for each photo.", site: ["the Anthropic Console", "https://platform.claude.com/settings/keys"], hint: "sk-ant-" }
+};
+const way = () => OWN?.get(), needsKey = () => OWN && way() !== "device" && !OWN.keys[way()].get();
+const had = () => { try { return !!localStorage.getItem("thali-eye"); } catch { return false; } };
+const who = () => WAYS[way()]?.who || "Claude", reads = () => OWN ? WAYS[way()].n : "Claude";
+const ERR = () => ({ bad_key: `${who()} did not accept that API key. Check it under Photo reading.`, no_credit: "Your Anthropic account is out of credit. Add some in the Anthropic Console, then try again.", offline: `${who()} could not be reached. Check your connection and try again.`, rate_limited: `${reads()} is busy or you have reached a usage limit. Wait a little, then try again.`, region: "Google does not offer Gemini keys where you are. Choose another way to read photos.", not_granted: "Claude isn't allowed for this page, so photos can't be read. You can still search the food list.", sampling_disabled: "Claude isn't available on this account. You can still search the food list.", session_expired: "Your session expired. Sign in again, then retry.", image_rejected: "That photo could not be used. Try another one.", images_unavailable: "Photos can't be sent from this view. Describe the meal instead.", refused: `${reads()} could not analyse that. Try another photo or describe the meal.`, invalid_json: "The answer came back incomplete. Try again.",
+  device_download: "The photo reader could not be downloaded. Check your connection and try again.", device_failed: "This browser could not run the photo reader. Update it, or choose another way to read photos." });
+let peek = "";   // the option being looked at, which only takes effect on "Use this" or "Save key"
+function readerSheet(err = "") {
+  const c = peek ||= way(), w = WAYS[c], has = c !== "device" && !!OWN.keys[c].get();
+  sheet(`${head("Photo reading", S.draft)}<div class="opts" id="ways" role="group" aria-label="Who reads your photos">${Object.entries(WAYS).map(([k, x]) => `<button class="opt" data-act="way" data-k="${k}" aria-pressed="${k === c}"><span class="row sp"><b>${x.n}</b><span class="small">${k !== "device" && OWN.keys[k].get() ? "Key saved" : x.tag}</span></span><span class="dim small">${x.does}</span></button>`).join("")}</div>
+  <p class="small">${w.note}</p>
+  ${c === "device" ? "" : `<label class="f">${w.who} API key<input id="akey" type="password" autocomplete="off" spellcheck="false" placeholder="${has ? "Saved. Paste a new one to replace it" : w.hint}"></label>
+  <label class="row"><input id="akeep" type="checkbox" checked style="width:22px;min-height:22px;flex:none"> Remember it in this browser</label>`}
+  ${err ? `<p class="warn" role="alert">${esc(err)}</p>` : ""}<button class="btn go" data-act="useway">${c === "device" || has ? "Use this" : "Save key"}</button>${has ? `<button class="btn" data-act="dropkey">Remove saved key</button>` : ""}
+  ${c === "device" ? "" : `<p class="dim small">Get a key from <a href="${w.site[1]}" style="color:inherit" target="_blank" rel="noopener">${w.site[0]}</a>. ${c === "claude" ? "Make one just for this app and give it a low spending limit. " : ""}It stays in this browser and is sent only to ${w.who}. Other pages on the same web address could read it, so don't save it on a shared computer.</p>`}`);
+}
+
+/* typed meals without a key: "2 roti, 1 katori dal" matched to the food table by name */
+const NUM = { half: .5, a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, "½": .5, "¼": .25, "1½": 1.5 };
+const MEASURE = [[/\bkatoris?\b/, 150], [/\btbsp\b|\btablespoons?\b/, 15], [/\btsp\b|\bteaspoons?\b/, 5]];
+const SAY = { bhindi: "Okra/Lady", roti: "Chapati/Roti", chapati: "Chapati/Roti", phulka: "Chapati/Roti", dal: "Mixed dal", daal: "Mixed dal", rice: "Boiled rice", chawal: "Boiled rice", chai: "Hot tea", tea: "Hot tea", coffee: "Instant coffee", dosa: "Plain dosa", paratha: "Plain parantha", parantha: "Plain parantha", egg: "Boiled egg", curd: "Curd, plain", dahi: "Curd, plain", milk: "Cow milk", rajma: "Kidney bean curry", chole: "Chickpeas curry", chana: "Chickpeas curry", puri: "Poori", poha: "Vegetable poha", upma: "Semolina upma", bread: "White bread", biryani: "Vegetable biryani", salad: "Tossed green salad", raita: "Cucumber raita", samosa: "Potato samosa", vada: "Plain urad dal vada", kheer: "Rice kheer", paneer: "Paneer, plain" };
+function typed(text) {
+  const got = [], lost = [];
+  for (const raw of text.toLowerCase().split(/[,;\n+&]|\band\b|\bwith\b/)) {
+    let t = raw.trim().replace(/[.!?]+$/, ""); if (!t) continue;
+    const gm = t.match(/(\d+(?:\.\d+)?)\s*(?:g|gm|gms|gram|grams|ml)\b/), nm = t.match(/^(\d+)\s*\/\s*(\d+)/), each = MEASURE.find(([x]) => x.test(t))?.[1], q = gm ? 0 : nm && +nm[2] ? nm[1] / nm[2] : parseFloat(t) || NUM[t.split(/\s+/)[0]] || 1;
+    t = t.replace(gm?.[0] ?? "", " ").replace(/^[\d./½¼\s]+/, "").split(/\s+/).filter(x => x && !(x in NUM) && !/^(x|of|the|some|small|medium|large|big|plain|katoris?|bowls?|plates?|cups?|glass(es)?|pieces?|pcs?|slices?|servings?|spoons?|tsp|tbsp|tablespoons?|teaspoons?)$/.test(x)).join(" ");
+    if (!t) continue;
+    const one = t.replace(/(oes|s)$/, m => m === "oes" ? "o" : ""), f = [SAY[t], SAY[one], t, one].filter(Boolean).map(x => search(x)[0]).find(Boolean);
+    if (!f) { lost.push(raw.trim().slice(0, 40)); continue; }
+    got.push({ ...itemOf(f, Math.min(5000, Math.max(1, Math.round(gm ? +gm[1] : q * (each || f.ug))))), seen: t.slice(0, 60) });
+  }
+  return { got: got.slice(0, 25), lost };
+}
+
+/* dishes the on-device reader thinks it sees, offered as choices because it cannot judge portions or count dishes */
+const local = n => { const m = n.match(/\(([^)]+)\)\s*$/)?.[1].split("/")[0].trim(); return m && m !== short(n) ? m + ", " : ""; };   // "Sweetened yogurt (Shrikhand)" is known by its second name
+function guessSheet() {
+  const d = S.draft, g = d.guess, n = g.on.size;
+  sheet(`${head("What's on the plate?", 1)}<div class="scan still"><img src="${shots[0]?.url || ""}" alt="Your meal photo"></div><p>${g.weak ? "This photo was hard to read, so these may be wrong. Tap any that match, or search for your dish." : "Closest matches first. Tap every dish you see."}</p>
+  <div class="opts" id="guess" role="group" aria-label="Suggested dishes">${g.list.map(f => `<button class="opt" data-act="tick" data-c="${esc(f.code)}" aria-pressed="${g.on.has(f.code)}"><span class="row sp"><b>${esc(short(f.n))}</b><span class="small">${fmt(f.v[0] * f.ug / 100)} kcal</span></span><span class="dim small">${esc(local(f.n))}1 ${esc(f.u)}, ${f.ug} g</span></button>`).join("")}</div>
+  ${g.miss ? `<p class="warn">This could also be ${esc(g.miss)}, which has no nutrition data here. Pick something close, or read the photo with Gemini or Claude.</p>` : ""}
+  <button class="btn" data-act="pick">Search the food list instead</button>
+  <div class="actions"><button class="btn go" data-act="takeguess" ${n || d.got?.length ? "" : "disabled"}>${n ? `Add ${n} ${n > 1 ? "dishes" : "dish"}` : d.got?.length ? "Continue with what you typed" : "Tap a dish to add it"}</button></div>`);
+}
+async function onDevice(d) {
+  const { got, lost } = d.text ? typed(d.text) : { got: [], lost: [] };
+  const missed = lost.length ? `Not in the food list: ${lost.join(", ")}.` : "";
+  if (!shots.length) {
+    if (!got.length) return addSheet(`${missed || "No dishes found in that."} Search the food list, or choose Gemini or Claude to read descriptions.`);
+    Object.assign(d, { items: got, name: got.map(i => short(i.n)).join(", ").slice(0, 80), dirty: 1, note: `Matched by name, so check each dish and its grams. ${missed}`.trim() }); return review();
+  }
+  ctl = new AbortController(); const mine = ctl;
+  sheet(`${head("Reading your plate")}<div class="scan"><img src="${shots[0].url}" alt=""></div><p id="prog" role="status">Getting ready</p><div class="track"><i id="bar" style="width:0;background:var(--cal)"></i></div><button class="btn" data-act="stop">Stop</button>`);
+  try {
+    const found = await OWN.see(shots.map(s => s.blob), { signal: ctl.signal, onProgress: p => { if (ctl !== mine || !$("#prog")) return; const t = p.type === "load" ? "Loading the photo reader. Later photos skip the download." : "Looking for dishes"; if ($("#prog").textContent !== t) $("#prog").textContent = t; $("#bar").style.width = p.part * 100 + "%"; } });
+    if (ctl !== mine) return; ctl = null; try { localStorage.setItem("thali-eye", "1"); } catch {}
+    const list = [], miss = [];
+    found.forEach((x, i) => { if (!x.c.length && i < 3) miss.push(x.n.toLowerCase()); for (const c of x.c) { const f = byCode.get(c); if (f && !list.includes(f) && list.length < 8) list.push(f); } });
+    d.got = got;   // .353 comes from test photos: scores below it are often misses
+    d.guess = { list, miss: miss.slice(0, 2).join(" or "), on: new Set(), weak: (found[0]?.s ?? 0) < .353 }; d.missed = missed; guessSheet();
+  } catch (e) {
+    if (ctl !== mine || e?.code === "cancelled") return;
+    ctl = null; addSheet(ERR()[e?.code] || ERR().device_failed);
+  }
 }
 async function analyse() {
   const d = S.draft; d.text = $("#txt")?.value.trim() ?? d.text;
   if (!shots.length && !d.text) return addSheet("Add a photo or describe the meal first.");
-  if (OWN && !OWN.get()) return keySheet();
+  if (needsKey()) { peek = ""; return readerSheet(); }
+  if (way() === "device") return onDevice(d);
   if (!ask) return addSheet(askTried || !window.claude?.use ? "Claude can't be reached here, so photos can't be read. Open this page in Claude while signed in, or search the food list." : "Still connecting to Claude. Try again in a moment.");
-  if (shots.length && !canImg) return addSheet(ERR.images_unavailable);
+  if (shots.length && !canImg) return addSheet(ERR().images_unavailable);
   ctl = new AbortController(); const mine = ctl;
   sheet(`${head(shots.length ? "Reading your plate" : "Working it out")}<div class="scan">${shots[0] ? `<img src="${shots[0].url}" alt="">` : ""}</div><p id="prog" role="status">Finding the dishes. This usually takes 10 to 60 seconds.</p><button class="btn" data-act="stop">Stop</button>`);
   try {
@@ -397,7 +460,7 @@ async function analyse() {
     review();
   } catch (e) {
     if (ctl !== mine || e?.code === "cancelled") return;   // Stop and Close have already moved on
-    ctl = null; addSheet(ERR[e?.code] || "Something interrupted the analysis. Try again.");
+    ctl = null; addSheet(ERR()[e?.code] || "Something interrupted the analysis. Try again.", OWN);
   }
 }
 
@@ -424,7 +487,7 @@ const keepText = () => {   // copy what is typed in the open sheet into the draf
   if (n !== undefined && n !== d.name) { d.name = n; d.dirty = 1; }
   if (x && isDate(x) && x <= today() && x !== d.d) { d.d = x; d.dirty = 1; }
 };
-const finishPick = f => { const it = itemOf(f), i = picking?.i ?? -1; picking = null; S.draft ??= newDraft(); if (i >= 0) { const old = S.draft.items[i]; it.g = old.g; S.draft.items[i] = it; } else S.draft.items.push(it); if (!S.draft.name) S.draft.name = short(f.n); S.draft.dirty = 1; review(); };
+const finishPick = f => { const it = itemOf(f), i = picking?.i ?? -1; picking = null; S.draft ??= newDraft(); if (i >= 0) { const old = S.draft.items[i]; it.g = old.g; S.draft.items[i] = it; } else S.draft.items.push(it); if (!S.draft.name) S.draft.name = short(f.n); if (!S.draft.thumb && shots[0]) S.draft.thumb = shots[0].thumb; S.draft.dirty = 1; review(); };
 const A = {
   add(b) { shots = []; S.draft = newDraft(b?.dataset.s); picking = null; addSheet(); },
   photo(b) { if (!dlg.open) { shots = []; S.draft = newDraft(b?.dataset.s); } keepText(); $("#file").click(); },
@@ -435,18 +498,34 @@ const A = {
     const d = S.draft, ph = shots; S.draft = null; shots = [];
     if (d?.dirty && d.items.length) toast("Meal not saved", "Resume", () => { S.draft = d; shots = ph; review(); });
   },
-  keys() { S.draft = null; keySheet(); },
-  savekey() { const v = $("#akey").value.trim(); if (!/^sk-ant-\S{20,}$/.test(v)) return keySheet("That does not look like an Anthropic API key. It should start with sk-ant-."); if (!OWN.set(v, $("#akeep").checked)) return keySheet("This browser would not store the key."); if (S.draft) return addSheet(); dlg.close(); toast("Key saved"); },
-  dropkey() { OWN.clear(); keySheet(); },
-  back() { const to = picking?.back; picking = null; to === "add" || (OWN && $("#akey") && S.draft) ? addSheet() : S.draft?.items.length ? review() : A.close(); },
+  keys() { S.draft = null; peek = ""; readerSheet(); }, reader() { keepText(); peek = ""; readerSheet(); },
+  way(b) { peek = b.dataset.k; readerSheet(); $(`#ways [data-k="${b.dataset.k}"]`).focus(); },
+  useway() {
+    const c = peek || way(), box = OWN.keys[c], v = $("#akey")?.value.trim() || "", first = c !== "device" && (v || !box.get());
+    if (first && !box.looksRight(v)) return readerSheet(c === "claude" ? "That does not look like an Anthropic API key. It should start with sk-ant-." : "That does not look like a Gemini API key. Copy the whole key from Google AI Studio.");
+    if (first && !box.set(v, $("#akeep").checked)) return readerSheet("This browser would not store the key.");
+    OWN.set(c); if (S.draft) return addSheet(); dlg.close(); toast(`Photos will be read by ${WAYS[c].n === "On this device" ? "this device" : WAYS[c].n}`);
+  },
+  dropkey() { OWN.keys[peek || way()].clear(); readerSheet(); },
+  spare() { const d = S.draft; d.text = $("#txt")?.value.trim() ?? d.text; onDevice(d); },
+  tick(b) { const g = S.draft.guess, c = b.dataset.c, y = $("#sheet").scrollTop; g.on.has(c) ? g.on.delete(c) : g.on.add(c); guessSheet(); $("#sheet").scrollTop = y; $(`#guess [data-c="${CSS.escape(c)}"]`)?.focus({ preventScroll: true }); },
+  takeguess() {
+    const d = S.draft, items = [...d.guess.list.filter(f => d.guess.on.has(f.code)).map(f => itemOf(f)), ...d.got.filter(i => !d.guess.on.has(i.code))];
+    d.got.forEach(i => { const m = items.find(x => x.code === i.code); if (m) m.g = i.g; });   // amounts typed by the person win over the usual portion
+    Object.assign(d, { items, name: items.map(i => short(i.n)).join(", ").slice(0, 80), thumb: shots[0]?.thumb || "", dirty: 1, note: `Portions are typical servings, not measured from the photo. Set the grams you ate. ${d.missed}`.trim() }); review();
+  },
+  back() { const to = picking?.back; picking = null; to === "guess" ? guessSheet() : to === "add" || ($("#ways, #guess") && S.draft) ? addSheet() : S.draft?.items.length ? review() : A.close(); },
   stop() { ctl?.abort(); ctl = null; addSheet(); },
   analyse, csv, settings() { settings(); }, looks,
   try(b) { S.trying = S.trying === b.dataset.c ? "" : b.dataset.c; render(); },
   skin(b) { look(b.dataset.k, S.glass, 1); mark(b); }, glass(b) { look(S.skin, b.dataset.k, 1); mark(b); },
   slot(b) { keepText(); S.draft.slot = b.dataset.s; S.draft.dirty = 1; b.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); },
-  pick(b) { keepText(); const back = !dlg.open ? "" : $("#txt") ? "add" : "review"; if (!back) { shots = []; S.draft = newDraft(b?.dataset.s); } S.draft ??= newDraft(); picking = { i: -1, back }; pickSheet(); },
+  pick(b) { keepText(); const back = !dlg.open ? "" : $("#guess") ? "guess" : $("#txt") ? "add" : "review"; if (!back) { shots = []; S.draft = newDraft(b?.dataset.s); } S.draft ??= newDraft(); picking = { i: -1, back }; pickSheet(); },
   swap(b) { keepText(); picking = { i: +b.dataset.i, back: "review" }; pickSheet(); },
-  choose(b) { finishPick(byCode.get(b.dataset.c)); },
+  choose(b) {
+    const f = byCode.get(b.dataset.c); if (picking?.back !== "guess") return finishPick(f);
+    const g = S.draft.guess; picking = null; g.list = [f, ...g.list.filter(x => x !== f)]; g.on.add(f.code); guessSheet();
+  },
   food(b) { foodSheet(byCode.get(b.dataset.c)); },
   logfood(b) { shots = []; S.trying = ""; S.draft = newDraft(b.dataset.s); picking = null; finishPick(byCode.get(b.dataset.c)); },
   again(b) { const m = S.meals.get(b.dataset.id); if (!m) return; const { slot, d } = S.draft; S.draft = { ...newDraft(), slot, d, name: m.name, thumb: m.thumb, items: m.items.map(i => ({ ...i })) }; review(); },
@@ -485,7 +564,7 @@ function bump(i, s) { const it = S.draft.items[i], st = it.ug > 0 && it.u && it.
 document.addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) { e.preventDefault(); A[b.dataset.act]?.(b); } });
 document.addEventListener("input", e => { const t = e.target; if (t.dataset.g !== undefined) { S.draft.items[+t.dataset.g].g = num(t.value, 0, 5000); t.removeAttribute("aria-invalid"); S.draft.dirty = 1; sums(); } if (t.id === "pq") drawPick(t.value); if (t.id === "q") { S.q = t.value; $("#flist").innerHTML = foodList(listFoods()); } });
 $("#file").addEventListener("change", e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) takeFiles(f); });
-dlg.addEventListener("cancel", e => { e.preventDefault(); picking?.back ? A.back() : A.close(); });
+dlg.addEventListener("cancel", e => { e.preventDefault(); picking?.back || $("#guess") || ($("#ways") && S.draft) ? A.back() : A.close(); });
 dlg.addEventListener("click", e => { if (e.target === dlg && !ctl && !shots.length && !S.draft?.items.length && !$("#txt")?.value) A.close(); });
 document.addEventListener("change", e => { if (e.target.id === "jump" && isDate(e.target.value)) go(e.target.value); });
 for (const n of ["dragover", "dragleave", "drop"]) addEventListener(n, e => { e.preventDefault(); $("#drop")?.classList.toggle("over", n === "dragover"); if (n === "drop" && e.dataTransfer?.files.length && !ctl) { if (!dlg.open) { shots = []; S.draft = newDraft(); } takeFiles(e.dataTransfer.files); } });
