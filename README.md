@@ -103,6 +103,7 @@ Meals from the first version of this site are carried over by themselves.
 
 - The page may only run its own files, and only talk to the services named above. Code that is slipped in is refused, even if it finds its way into the page.
 - No program comes from another website. Everything in `vendor/` is a copy that is identical to the published one.
+- The photo reader checks the program and the model it downloaded before it uses them. A changed or damaged copy is thrown away and fetched again.
 - Another website can't show the app inside its own page, switch on the camera with a link, fill its storage, or have a photo read with your key: those wait for your tap.
 - Backups are checked for size and for values that can't be true, and texts in exported CSV files can't turn into formulas.
 

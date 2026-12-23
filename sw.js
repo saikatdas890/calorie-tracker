@@ -69,7 +69,7 @@ async function receive(request) {
 }
 
 /* written by tools/build_sw.mjs, do not edit */
-const VERSION = '48f281a854';
+const VERSION = 'e14c1cd19d';
 const FILES = {
   'css/add.css': 'WtYesciz7PRfvRhhrpAfS86F9tnQ5tD5T9fTN4FpPF0=',
   'css/app.css': 'RuqR+5uXMvnGbi+Ltq/DsiSamBUtKgWAJxtyX8rtYuA=',
@@ -140,7 +140,7 @@ const FILES = {
   'manifest.webmanifest': 'Pb8FsBeeS83agLV1VN+XWJWVRWKbIuNIPJXLET3gAZo=',
   'scan-worker.js': 'w0ahStmnpz1VpUClV3UZ7VPAbnkMuicitVVLNTwdbsk=',
   'standalone.js': 'OH3KPJV9YLD3avrmoLKjE8q7NYY6Di9XHIYFAino7go=',
-  'vision-worker.js': 'AUXzD3VRY8k6S+6JKIva75f7FVYb44J+i9GJd8F00Lo=',
+  'vision-worker.js': '77hopJ0yC+8eFmfSX32vUzby2OK3A52eCoSYo5ABBpE=',
   'vision/ort.mjs': 'JEqN+ooY2jnw9UXFrA/EKx4l2narhS3Ig5d7D7M6dII='
 };
 const LATER = {
