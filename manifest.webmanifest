@@ -1,1 +1,40 @@
-{"name":"Calorie Tracker","short_name":"Calories","start_url":"./","scope":"./","display":"standalone","background_color":"#0f3f2f","theme_color":"#0f3f2f","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}
+{
+  "name": "Calorie Tracker",
+  "short_name": "Calories",
+  "description": "Calories, macros, vitamins and minerals in Indian meals.",
+  "id": "/calorie-tracker/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "categories": ["health", "food", "lifestyle"],
+  "theme_color": "#f2f2f7",
+  "background_color": "#f2f2f7",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-mono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
+  ],
+  "screenshots": [
+    { "src": "screenshots/today-light.png", "sizes": "1080x2340", "type": "image/png", "form_factor": "narrow", "label": "Today at a glance" },
+    { "src": "screenshots/add-light.png", "sizes": "1080x2340", "type": "image/png", "form_factor": "narrow", "label": "Add a meal by photo, words, barcode or search" },
+    { "src": "screenshots/trends-light.png", "sizes": "1080x2340", "type": "image/png", "form_factor": "narrow", "label": "How the week went" },
+    { "src": "screenshots/today-dark.png", "sizes": "1080x2340", "type": "image/png", "form_factor": "narrow", "label": "Dark mode" },
+    { "src": "screenshots/nutrients-dark.png", "sizes": "1080x2340", "type": "image/png", "form_factor": "narrow", "label": "Vitamins and minerals" },
+    { "src": "screenshots/wide-light.png", "sizes": "1920x1200", "type": "image/png", "form_factor": "wide", "label": "On a computer" }
+  ],
+  "shortcuts": [
+    { "name": "Add a meal", "url": "./#add", "icons": [{ "src": "icon-add-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Take a photo", "url": "./#photo", "icons": [{ "src": "icon-photo-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Scan a barcode", "url": "./#scan", "icons": [{ "src": "icon-scan-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Log water", "url": "./#water", "icons": [{ "src": "icon-water-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "share_target": {
+    "action": "./share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "files": [{ "name": "photos", "accept": ["image/*"] }] }
+  }
+}
