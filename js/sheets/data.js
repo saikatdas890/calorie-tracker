@@ -18,12 +18,13 @@ const ago = d => gapDays(d, today()) < 2 ? dayName(d) : nice(d, { day: 'numeric'
 
 /* ---------- restoring ---------- */
 /* Android files backups under several types, depending on the app that saved them, so all of those can be chosen; readBackup() then checks what is inside. */
+const LARGE = 3e8;   // bytes. Ten years of meals with photos stay well below it
 const TYPES = '.json,application/json,text/json,text/plain,text/csv,application/octet-stream';
 export const FilePick = ({ class: c, onFile, children }) => html`<label class=${c}>${children}<input type="file" class="sr" accept=${TYPES} onChange=${e => { const f = e.currentTarget.files[0]; e.currentTarget.value = ''; if (f) onFile(f); }} /></label>`;
 
 /* Shows what is in a chosen file and restores it. Resolves to true once that is done, with every sheet closed. */
 export async function restoreFrom(file) {
-  let found; try { found = readBackup(await file.text()); } catch (e) { await alertBox({ title: 'This file can’t be restored', message: e.message }); return false; }
+  let found; try { if (file.size > LARGE) throw new Error('This file is far too large to be a backup.'); found = readBackup(await file.text()); } catch (e) { await alertBox({ title: 'This file can’t be restored', message: e.message }); return false; }
   if (S.demo) leaveDemo();
   if (!await openSheet(RestoreSheet, { found })) return false;
   closeSheets(); toast('Backup restored'); return true;
@@ -47,8 +48,9 @@ function RestoreSheet({ found, close }) {
 
 /* ---------- deleting ---------- */
 /* what this app keeps outside its database: looks, keys, the last backup, and a copy of what the first version had saved */
-function forget() {
+async function forget() {
   globalThis.caches?.delete('calorie-shared').catch(() => {});   // photos another app sent
+  await globalThis.claude?.reader?.forget?.().catch(() => {});
   for (const box of ['localStorage', 'sessionStorage']) try { for (const k of Object.keys(window[box])) if (/^(ct|thali)-/.test(k)) window[box].removeItem(k); } catch {}
 }
 async function deleteAll() {
@@ -56,7 +58,7 @@ async function deleteAll() {
   if (!await confirm({ title: 'Delete everything?', message: `${mine ? `This deletes ${mine}, and` : 'This deletes'} your settings and any saved key from this browser.`, ok: 'Delete everything', bad: true })) return;
   if (!await confirm({ title: 'This can’t be undone', message: 'Without a backup, there is no way to get it back.', ok: 'Delete everything', cancel: 'Keep it', bad: true })) return;
   try { await restore({ app: 'calorie-tracker', meals: [] }, 'replace'); } catch { return alertBox({ title: 'That didn’t work', message: 'Nothing was deleted. Reload the app, then try again.' }); }
-  forget(); closeSheets(); toast('Everything is deleted');
+  await forget(); closeSheets(); toast('Everything is deleted');
 }
 
 /* ---------- the screen ---------- */

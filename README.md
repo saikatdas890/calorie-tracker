@@ -68,7 +68,7 @@ Choose one in the app under **Settings > Photo reading**.
 
 If a key option fails, the app offers to read the same photo on the device.
 
-Keys are kept in the visitor's browser and sent only to the company they belong to. Never commit a key to this repository. All GitHub Pages sites under one username share a web address, so any page there can read a stored key. Use a separate key, and give a paid one a low spending limit.
+Keys are encrypted in the visitor's browser, with a lock that can't be copied out of it, and sent only to the company they belong to. Never commit a key to this repository. All GitHub Pages sites under one username share a web address, so a page there that someone tampered with could still use a stored key. Use a separate key, and give a paid one a low spending limit.
 
 ### How well the on-device reader does
 
@@ -99,6 +99,15 @@ What you log stays in this browser, on this device. It does not sync, and cleari
 
 Meals from the first version of this site are carried over by themselves.
 
+## What keeps it safe
+
+- The page may only run its own files, and only talk to the services named above. Code that is slipped in is refused, even if it finds its way into the page.
+- No program comes from another website. Everything in `vendor/` is a copy that is identical to the published one.
+- Another website can't show the app inside its own page, switch on the camera with a link, fill its storage, or have a photo read with your key: those wait for your tap.
+- Backups are checked for size and for values that can't be true, and texts in exported CSV files can't turn into formulas.
+
+`tests/safety.test.mjs` checks these on every change.
+
 ## Files
 
 | Path | Purpose |
@@ -111,6 +120,7 @@ Meals from the first version of this site are carried over by themselves.
 | `js/reader.js`, `js/typed.js`, `standalone.js` | Reading photos and descriptions, and the visitor's own keys |
 | `vision-worker.js`, `vision/` | The on-device photo reader and its model |
 | `js/pack.js`, `scan-worker.js`, `vendor/` | Packs: labels, barcodes and the barcode reader |
+| `js/lens.js`, `js/trust.js` | Opening the camera, and the only place from which programs may come |
 | `js/pwa.js`, `sw.js`, `manifest.webmanifest` | Installing, offline use, updates and shared photos |
 | `foods.json` | Nutrition per 100 g |
 | `tests/` | Tests for the parts without a screen |

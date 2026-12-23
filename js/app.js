@@ -15,17 +15,18 @@ import { Foods } from './views/foods.js';
 
 const TABS = [['today', 'Today', 'sun-horizon', Today], ['trends', 'Trends', 'chart-bar', Trends], ['nutrients', 'Nutrients', 'leaf', Nutrients], ['foods', 'Foods', 'bowl-food', Foods]];
 
-/* ---------- moving around: #today, #trends, #nutrients, #foods, #add, #photo, #scan and #water for home screen shortcuts, #shared for photos sent from another app ---------- */
+/* ---------- moving around: #today, #trends, #nutrients, #foods, #add, #photo, #scan and #water for home screen shortcuts, #shared for photos sent from another app ----------
+   Any website can link to these. They only open a screen: nothing is sent or saved, and no camera starts, before the person has tapped something here. */
 const spot = {};   // each tab keeps its place
 function route() {
   const h = location.hash.slice(1) || 'today';   // going back to where the app opened
   if (TABS.some(t => t[0] === h)) { if (h !== S.tab) { spot[S.tab] = scrollY; setTab(h); } return false; }
-  const act = { add: () => openAdd({}), photo: () => openAdd({ way: 'photo' }), scan: () => openAdd({ way: 'scan' }), water: () => openWater({ d: today() }), shared: addShared }[h];
+  const acts = { add: () => openAdd({}), photo: () => openAdd({ way: 'photo' }), scan: () => openAdd({ way: 'scan' }), water: () => openWater({ d: today() }), shared: addShared }, act = Object.hasOwn(acts, h) && acts[h];
   if (act) { history.replaceState(null, '', '#today'); setTab('today'); act(); }
   return !!act;   // true when the address opened something straight away
 }
 async function addShared() {
-  const files = await takeShared(), r = files.length && await openPhoto({ files });
+  const files = await takeShared(), r = files.length && await openPhoto({ files, ask: true });
   if (r?.items?.length) openMeal({ meal: { ...r, d: today(), slot: openSlot(today(), nowSlot()) } });
 }
 function Dock() {
@@ -72,6 +73,6 @@ document.addEventListener('visibilitychange', newDay); addEventListener('focus',
 
 render(html`<${App} />`, document.getElementById('app'));
 startPwa();
-await Promise.all([foods(), start()]);
+await Promise.all([foods(), start(), globalThis.claude?.reader?.open]);
 if (!route() && !S.prof.seen) openWelcome({ upgrade: S.meals.size > 0 });
 (window.requestIdleCallback || setTimeout)(() => warmUp());

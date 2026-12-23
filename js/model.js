@@ -14,7 +14,7 @@ import { num, isDate } from './util.js';
 import { K, SLOTS } from './nutrition.js';
 
 export const KINDS = ['meals', 'days', 'foods', 'combos'];
-const text = (x, n) => String(x ?? '').slice(0, n);
+const text = (x, n) => typeof x === 'object' ? '' : String(x ?? '').slice(0, n);   // null, lists and objects have no place where a text belongs
 const vals = v => K.map((_, i) => num(v?.[i]));
 const list = x => Array.isArray(x) ? x : [];
 
@@ -31,7 +31,7 @@ export function cleanItem(i) {
 const items = x => list(x).slice(0, 60).map(cleanItem).filter(Boolean);
 const THUMB = /^data:image\/(jpeg|webp|png);base64,[\w+/=]+$/;
 
-export const cleanMeal = (id, b = {}) => ({ id: String(id), d: isDate(b.d) ? b.d : '1970-01-01', t: num(b.t, 0, 1e14), slot: SLOTS.includes(b.slot) ? b.slot : 'Snack', name: text(b.name || 'Meal', 80), thumb: THUMB.test(b.thumb || '') && b.thumb.length < 6e4 ? b.thumb : '', items: items(b.items) });
+export const cleanMeal = (id, b = {}) => ({ id: String(id), d: isDate(b.d) ? b.d : '1970-01-01', t: num(b.t, 0, 1e14), slot: SLOTS.includes(b.slot) ? b.slot : 'Snack', name: text(b.name || 'Meal', 80), thumb: typeof b.thumb === 'string' && b.thumb.length < 6e4 && THUMB.test(b.thumb) ? b.thumb : '', items: items(b.items) });
 export const cleanDay = (id, b = {}) => { const o = { d: id }; if (b.water > 0) o.water = num(b.water, 0, 2e4); if (b.weight > 0) o.weight = Math.round(num(b.weight, 20, 400) * 10) / 10; return o; };
 export function cleanFood(id, b = {}) {
   const o = { code: String(id), n: text(b.n || 'My food', 120), u: text(b.u || 'serving', 40), ug: num(b.ug, 0, 5000) || 100, v: vals(b.v), kind: ['food', 'recipe', 'pack'].includes(b.kind) ? b.kind : 'food', t: num(b.t, 0, 1e14) };
@@ -56,7 +56,7 @@ export function cleanProf(b) {
   if (b.goalWt > 0) o.goalWt = num(b.goalWt, 30, 300);
   if (b.water > 0) o.water = Math.round(num(b.water, 500, 6000));
   if (b.glass > 0) o.glass = Math.round(num(b.glass, 50, 1000));
-  if (Array.isArray(b.fav)) o.fav = [...new Set(b.fav.map(String))].slice(0, 300);
+  if (Array.isArray(b.fav)) o.fav = [...new Set(b.fav.filter(x => typeof x === 'string' && x.length <= 200))].slice(0, 300);
   if (['light', 'dark'].includes(b.theme)) o.theme = b.theme;
   if (['blue', 'teal', 'graphite'].includes(b.accent)) o.accent = b.accent;
   if (b.seen) o.seen = num(b.seen, 0, 1e4);

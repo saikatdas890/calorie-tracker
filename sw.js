@@ -58,19 +58,21 @@ async function file(path, event) {
   return fetch(link(path), { cache: 'no-cache' });
 }
 
-/* Android's share sheet posts photos here (share_target in the manifest). They wait in a cache while the app opens. */
+/* Android's share sheet posts photos here (share_target in the manifest). They wait in a cache while the app opens.
+   Any website can post a form here too, and nothing in it tells the two apart. So only a few pictures of a size that phones take are kept, and the app asks before it reads them. */
+const MOST = 4, LARGEST = 3e7;   // photos of one meal, and bytes of one
 async function receive(request) {
-  const photos = (await request.formData()).getAll('photos').filter(f => f.size);
+  const photos = (await request.formData()).getAll('photos').filter(f => f.size > 0 && f.size <= LARGEST && /^image\/(?!svg)/.test(f.type)).slice(0, MOST);
   await caches.delete(SHARED); const box = await caches.open(SHARED);
   for (const [i, f] of photos.entries()) await box.put(`shared/${i}`, new Response(f, { headers: { 'content-type': f.type, 'x-name': encodeURIComponent(f.name) } }));
   return Response.redirect(new URL('./#shared', location), 303);
 }
 
 /* written by tools/build_sw.mjs, do not edit */
-const VERSION = '33a0ab6908';
+const VERSION = '48f281a854';
 const FILES = {
   'css/add.css': 'WtYesciz7PRfvRhhrpAfS86F9tnQ5tD5T9fTN4FpPF0=',
-  'css/app.css': 'DC9A/lNh5z4Z2c7+NDeG7hzsCinGuWS9i6z+QRlLmV0=',
+  'css/app.css': 'RuqR+5uXMvnGbi+Ltq/DsiSamBUtKgWAJxtyX8rtYuA=',
   'css/body.css': 'c1xpfcwwUV93zo+swgYw8AUO+J4c1uUva0pkdmRSQXg=',
   'css/foods.css': 'xcFteMzOYG0HxQhaxcfOsgZm9ndEyE/bhLROPHc4uaM=',
   'css/photo.css': 'leATCD5kO6fVa2iCQvVTVh8+Ld2kUhEFlsTbeK8V+jw=',
@@ -87,47 +89,49 @@ const FILES = {
   'icon-scan-192.png': 'joIPRbd+DN94kM6sU1Qup4fLw8s5hfxcgz0khV0iS4Q=',
   'icon-water-192.png': 't65hBginUgBSaMxo/0RTsHAxbIB80n3cLR6j3C5iKZk=',
   'icon.svg': 'l7qioNPMypF3NkVwwwf7xfvpRlWMmAxVa4CZ/tRjOcM=',
-  'index.html': '9ZfxjrpIOlxZQyTbHQG77+VPeOuud/YgzD1lSbS2Ahc=',
-  'js/app.js': 'D3Iy4TuNrhugPdc0OmtrdJNy1hUGIAoV7UXDyPvM3kk=',
-  'js/barcode.js': 'bhCE6M8rjFMkXA8ATcSGk4fJjE0t+xxnG80szyQUh0Y=',
+  'index.html': 'hY5ogVwBe3phiy485Hh9++Q3+suXj3/UU4Rvc+8W9qw=',
+  'js/app.js': '3LIE8xXZeEJQjN4TwJMNTBy069QU8KHFWb27R72/4GA=',
+  'js/barcode.js': '7fBXmTrTH0CYLTV09S7ftdbybUr8SsaY/nvHD5kc75M=',
   'js/boot.js': 'lFFBryrawcUw3YGlX4HUtNixyWusBNwiUGRvXI40AQI=',
   'js/charts.js': 'eMuidVVoGjvdbSn7oYXKpS83oH4s0Nd5FzUwdea257I=',
   'js/demo.js': 'dmPvKMziDi4aOinOzS3EXNi4T9GTKx6yOnH2rVhgRCg=',
   'js/disk.js': 'GZGHf/rut9X/b6CerIuzwj7WrOdEQqdVSBlxurdqwsw=',
-  'js/files.js': '/ax51ABocSgq4hZaYwBJ9IqtngWjJEb790N1Fn2H6n0=',
+  'js/files.js': 'td9zMqVW5U/rcAlGZW2LOQleFrETGA8bcQph4F+xWUk=',
   'js/foods.js': 'U5Aim41WlJ9OqNjJQ7Ftw4FY1HSc/2uAfj3n+KCU/ps=',
   'js/icons.js': 'ay9YJthYN2MXCF4VjXiJFyQpTiGSdhP8qD8w/dKbs/o=',
   'js/ideas.js': 'YfVvpUhJQO5XeEnyUPLN/58shz7b9ykiDpqG16jYF8E=',
   'js/insights.js': '5kdDf8iWuKY1VtDQbS3aaw2Z2SlKmSNy9RDDXZG1cRY=',
-  'js/model.js': 'CTWMzMoB6OUd0oTSz5YmSRoeAoLheT94pTrvzxGKDkI=',
+  'js/lens.js': 'avNfl2/+p2XlzV4mQRemwCfaJNuUM7dtmflklzTp77E=',
+  'js/model.js': '/HTdTNsLkxFkNmVGjUGG3YGHU6rbfYhkTNqFiFeMRbY=',
   'js/notify.js': 'XKP0iq0boFIlPIRSf4XdURinMcR11eOgnwD7y4ZKHEE=',
   'js/nutrition.js': 'YzRoKjZOYv6qeC1vZuFw1fB9+D7cOXD9PHl/wtxIdN4=',
-  'js/pack.js': 'ua5yQ297sRz8tul7rLUhPutC8+S72VAuK7f4pLGvSdE=',
+  'js/pack.js': 'dU3RS+GFDSvVu004kR8UfnqMGLQXaxDjPhM7Rdl+nhc=',
   'js/plate.js': 'hhDCdgHC0Wz1GgOg4iCwNiITRHk9YE01TeHVMGJ/75E=',
-  'js/pwa.js': 'toYOKfitQLKyQZDy1GUi+ZYGsaQOlNq61VLTOwDdiP4=',
-  'js/reader.js': 'KeM0ONJXWwx3fgFCb/rPYNsokpbIaYAq/qpcP64QO2w=',
+  'js/pwa.js': 'Xg2YdY8/MTyb0rITUg+7mDXBhkKcGfKqp1sAhQLYkrw=',
+  'js/reader.js': 'hGTLotuy6urgZt4pXIGfUJpa1ORPXsEeDJfVsEj6XAI=',
   'js/sheet.js': 'ut4UAQP3YaZa0JrJd9Clav1ASSCBZbqrbcaRb6jva1M=',
   'js/sheets/add.js': 'L7Y154k5i5eF/mPlqwXEr+Czxb0HJzO3qxLIl+RFqWQ=',
   'js/sheets/body.js': 'XRM5yTLjw8pJisqEwXOFpQQA0+NlBWqU0lUbFnGgn1w=',
   'js/sheets/calendar.js': 'U7kHGnSAxiRjNIKBj6EZjUsiZyvPZUKRm5J2qmFybZc=',
-  'js/sheets/data.js': 'f/4ls9KRIWrwoDvrvD1YJOItuq9BpsAhkIhkGVpZC+Q=',
+  'js/sheets/data.js': 'gO078mC5Dt7Gc3e0vPpi6TG4RFHbRmW001I+loWQhBI=',
   'js/sheets/food.js': 'hZz40XgFFQ/4nnk9Fn54cdEF2JenBZww5k+pyS2/34g=',
-  'js/sheets/index.js': 'VcGu9idsXoR3wv2YvyyKz+XEnsO/tLA7EbceuPp0sUk=',
+  'js/sheets/index.js': 'v81MBzB+5BNQWEPsnGtXVsgErqw8a+e6ePKJ4pSGRPI=',
   'js/sheets/meal.js': 'z1MfiGeBH2GbmpujSKQn2l4Eli23RwTa4M4zZFJqcq8=',
   'js/sheets/myfood.js': 'x79rdZD2rjfrY6rO7sa0EJio/A7XJJ50r/fBPa3NHWw=',
   'js/sheets/nutrient.js': '6OREAFpwkrSDG3YtzMMi5ZeuC1v1n3H+ASSgHGv0D0c=',
   'js/sheets/parts.js': 'GAVxIgln+EI4xswOYaqzwAjcyjnsspyNicXYE/ZAJoE=',
-  'js/sheets/photo.js': 'Q8wWbfZRWR61hsW339s5EurwLntGMwCMP+qxDtluLws=',
+  'js/sheets/photo.js': 'rIR02nfcNgKtFWL8REOcJR3L/6g4IsHb7t3hYr668v8=',
   'js/sheets/quick.js': 'sl/DHSoF6BfDSsBxXzCJGe19NpwE4gsQqEBhY6eMtbI=',
-  'js/sheets/reading.js': 'qZbB28sUQo+g//UWuUPpaZ6BCKPBcNJaUnei3wuz0V4=',
+  'js/sheets/reading.js': 'ru2FNdVoA/m6v/rY/BROxSOkk1/2KYQABf5XuQH2tEA=',
   'js/sheets/recipe.js': 'aGc3gVeTbxGeXl7fKqHIq3Yv1FSDVGCDTiJX3t8Ldnc=',
-  'js/sheets/scan.js': 'TIRDki91vSqQcqmAq4R8JzVdL502BHO/+64Tu46uI4Q=',
+  'js/sheets/scan.js': 'nSDZUxmNJ0S8mz1dsQ3eH1/ETHRdRrFfJwChQ9HgSck=',
   'js/sheets/settings.js': 'hxv81Rp/fYRdPai+WFVr/beJPTLWFZGYxBrvV5iPMjs=',
   'js/sheets/welcome.js': 'SHn2M7wtyzea86BQUoEZVOkI9e+DBi4Ig82K+XdsdYw=',
-  'js/store.js': 'RBN4I9GvbzgtA1u/rs1UeyFWy+9MBDCO3kf38xFYv2Y=',
-  'js/typed.js': 'bhAQtDDWrG2aOVNhPuwG3XljXzbauamtYLGQc/irLOM=',
+  'js/store.js': '9fGQyAM0YT+5ltUzHkzeD6k7S+F+f0SRx571lffei2o=',
+  'js/trust.js': 'oBKkHVJRc6Gi3iNwED5B0bpPa9Adi+veAaazOz608CQ=',
+  'js/typed.js': 'tSl7QPz4C25QhXg2K9jtdeBmaPHzu3g068uBFC29YNs=',
   'js/ui.js': '+SM8p3MK3w3BpY7qLWqOABWtVQSSiOiXNaxsfUvDZ0E=',
-  'js/util.js': 'MaqQ+vQh3PdroPPf6vBKE+BMNNeJaSFBSv43zffQKmw=',
+  'js/util.js': 'uGVc/ZBAkwgT7V4BD0X+KG7IlfbXouTlUAKc/t7Wr10=',
   'js/vendor/preact.js': 'vJq4CWKeEHETKQ83LODKWdDsDfD6fzPNB6/s64Yw13c=',
   'js/views/foods.js': 'kUmv1asBq/azXQTRZ5eyphBSwouDei3oQpygizsovB8=',
   'js/views/nutrients.js': 'iZzw7O81K3KW+Jqo05C+GAwELip8ygr5eEUbB2a/E48=',
@@ -135,7 +139,7 @@ const FILES = {
   'js/views/trends.js': 'Eg6TVSleFGTj4GY6ruviRoqIs/ph6W5NpJvxWQy6Fw0=',
   'manifest.webmanifest': 'Pb8FsBeeS83agLV1VN+XWJWVRWKbIuNIPJXLET3gAZo=',
   'scan-worker.js': 'w0ahStmnpz1VpUClV3UZ7VPAbnkMuicitVVLNTwdbsk=',
-  'standalone.js': 'nYtBZbcGOtxVWWqmc5CV10jBnm1ddcT+mVOJuNG25lA=',
+  'standalone.js': 'OH3KPJV9YLD3avrmoLKjE8q7NYY6Di9XHIYFAino7go=',
   'vision-worker.js': 'AUXzD3VRY8k6S+6JKIva75f7FVYb44J+i9GJd8F00Lo=',
   'vision/ort.mjs': 'JEqN+ooY2jnw9UXFrA/EKx4l2narhS3Ig5d7D7M6dII='
 };

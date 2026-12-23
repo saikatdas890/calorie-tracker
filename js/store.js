@@ -38,7 +38,7 @@ const take = data => {
   const into = real || S;
   for (const k of KINDS) {
     const old = k === 'meals' && !data.whole ? [...into.meals].filter(([, m]) => m.d < shift(today(), -WINDOW)) : [];
-    into[k] = new Map([...old, ...data[k].map(([id, row]) => [String(id), CLEAN[k](id, row)])]);
+    into[k] = new Map(old); for (const [id, row] of data[k]) try { into[k].set(String(id), CLEAN[k](id, row)); } catch (e) { console.error(`One of ${k} is damaged`, e); }   // which should not keep someone from all the others
     for (const [key, w] of pending) if (w.kind === k) w.rec ? into[k].set(w.id, w.rec) : into[k].delete(w.id);
   }
   const p = cleanProf(pending.has('prof') ? pending.get('prof').rec : data.prof);
