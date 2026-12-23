@@ -51,9 +51,11 @@
 *, ::before, ::after { box-sizing: border-box; }
 * { margin: 0; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--bg); scroll-padding: 68px 0 calc(var(--dock) + 40px); }   /* what has the focus is never behind the bars */
-@media (min-width: 1000px) {
-  html { scrollbar-gutter: stable; transition: background-color .3s; }
-  html:has(dialog[open]:not(.closing)) { background-color: color-mix(in srgb, #000 32%, var(--bg)); }   /* the strip kept for a scrollbar is outside what an open sheet dims */
+@media (min-width: 1000px) { html { scrollbar-gutter: stable; } }
+@media (pointer: fine) {   /* where a mouse keeps the scrollbar in view: a quiet one, dimmed with the page when a sheet opens */
+  :root { scrollbar-color: light-dark(rgb(0 0 0 / .28), rgb(255 255 255 / .3)) transparent; transition: background-color .3s; }
+  :root, .sheet-body, .tray > .list, textarea { scrollbar-width: thin; }
+  html:has(dialog[open]:not(.closing)) { background-color: color-mix(in srgb, #000 32%, var(--bg)); }
 }
 @media (pointer: coarse) { html:has(dialog[open]) { overflow: hidden; } }   /* a finger beside a sheet doesn't scroll the page behind it */
 body {
