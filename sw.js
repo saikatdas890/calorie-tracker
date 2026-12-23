@@ -67,7 +67,7 @@ async function receive(request) {
 }
 
 /* written by tools/build_sw.mjs, do not edit */
-const VERSION = '5a85b25c10';
+const VERSION = '5e461c166b';
 const FILES = {
   'css/add.css': 'WtYesciz7PRfvRhhrpAfS86F9tnQ5tD5T9fTN4FpPF0=',
   'css/app.css': 'DC9A/lNh5z4Z2c7+NDeG7hzsCinGuWS9i6z+QRlLmV0=',
@@ -121,7 +121,7 @@ const FILES = {
   'js/sheets/quick.js': 'sl/DHSoF6BfDSsBxXzCJGe19NpwE4gsQqEBhY6eMtbI=',
   'js/sheets/reading.js': 'qZbB28sUQo+g//UWuUPpaZ6BCKPBcNJaUnei3wuz0V4=',
   'js/sheets/recipe.js': 'aGc3gVeTbxGeXl7fKqHIq3Yv1FSDVGCDTiJX3t8Ldnc=',
-  'js/sheets/scan.js': 'z9i69xCONqusSlKr4OaujQCl7+PV9UBFyfBSBUvASKE=',
+  'js/sheets/scan.js': 'TIRDki91vSqQcqmAq4R8JzVdL502BHO/+64Tu46uI4Q=',
   'js/sheets/settings.js': 'hxv81Rp/fYRdPai+WFVr/beJPTLWFZGYxBrvV5iPMjs=',
   'js/sheets/welcome.js': 'kAS7NBkmYrNete94YIsB9DwEE8PbqXpnCiaDT8FZt+w=',
   'js/store.js': 'RBN4I9GvbzgtA1u/rs1UeyFWy+9MBDCO3kf38xFYv2Y=',

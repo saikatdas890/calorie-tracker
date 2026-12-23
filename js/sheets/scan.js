@@ -77,7 +77,7 @@ function Found({ food, drink, onAgain }) {
   const missing = MICRO.filter(k => !has.includes(k)).length, keys = [...LABEL, ...K.filter(k => !LABEL.includes(k))].filter(k => has.includes(k));
   return html`<div class="food-h"><h3 class="t-2">${food.n}</h3>${food.brand && html`<p>${food.brand}</p>`}<p class="t-sub dim">From <a href=${`${FACTS}/product/${food.bar}`} target="_blank" rel="noopener noreferrer">Open Food Facts</a></p></div>
     <div class="stack">${ask && html`<${Note} icon="question">${ask.text}</${Note}>`}
-      ${food.u !== '100 g' && html`<${Seg} label="Values for" value=${per} options=${[[100, whole], [1, `1 ${food.u}, ${fmt(food.ug)} ${drink ? 'ml' : 'g'}`]]} onChange=${setPer} />`}
+      ${food.u !== '100 g' ? html`<${Seg} label="Values for" value=${per} options=${[[100, whole], [1, `1 ${food.u}, ${fmt(food.ug)} ${drink ? 'ml' : 'g'}`]]} onChange=${setPer} />` : html`<h4 class="cap">In ${whole}</h4>`}
       <div class="list facts">${keys.map(k => html`<div class="row" key=${k}><span class="main">${NAME[k]}</span><span class="val num"><b>${fmt(food.v[at[k]] * f, k === 'kcal' ? 0 : 1)}</b> ${UNIT[k]}</span></div>`)}</div></div>
     <p class="sec-f">${missing > 0 && `${missing < MICRO.length ? 'Other vitamins' : 'Vitamins'} and minerals are not listed for this pack, so they stay unknown. `}Open Food Facts is open data under the ODbL licence, and anyone can correct it.</p>
     <button type="button" class="btn small type" onClick=${onAgain}>Scan again</button>`;
