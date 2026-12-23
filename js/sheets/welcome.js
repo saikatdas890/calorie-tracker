@@ -38,6 +38,6 @@ export function WelcomeSheet({ upgrade, close }) {
   return html`<${Sheet} class="hello" title=${upgrade ? 'What’s new in Calorie Tracker' : 'Welcome to Calorie Tracker'} left=${null} reads onDismiss=${seen}
     foot=${html`<div class="stack"><button type="button" class="btn go wide" onClick=${() => upgrade ? finish() : setPage('you')}>Continue</button>${!upgrade && html`<${FilePick} class="text-btn" onFile=${restoreFrom}>Restore a backup</${FilePick}>`}</div>`}>
     <div ref=${body}><p class="t-large center" aria-hidden="true">${upgrade ? 'What’s new in' : 'Welcome to'}<br /><span class="link">Calorie Tracker</span></p>
-      <${Points} list=${upgrade ? news() : about()} />
-      ${upgrade && html`<p class="t-sub dim center">Everything you logged before is still here.</p>`}</div></${Sheet}>`;
+      ${upgrade && html`<p class="kept dim center">Everything you logged before is still here.</p>`}
+      <${Points} list=${upgrade ? news() : about()} /></div></${Sheet}>`;
 }

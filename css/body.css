@@ -86,12 +86,14 @@ label.row.tint:active { background: var(--fill); }
 .hello .sheet-bar h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* the large title says it */
 .hello .sheet-foot { box-shadow: none; }
 .hello .t-large { margin: 24px 0 40px; }
+.hello .kept { margin: -28px 0 32px; }
 .hello .t-large .link { font-weight: inherit; }
 .sheet-foot .text-btn { display: grid; place-items: center; font-weight: 500; }
 .points { display: grid; gap: 26px; max-width: 400px; margin: 0 auto 32px; padding: 0 12px; }
 .points li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; }
 .points .i { color: var(--tint); justify-self: center; }
 .points p { margin-top: 1px; }
+@media (max-height: 800px) { .hello .t-large { margin-top: 0; } .points { gap: 18px; } }
 .step { animation: step-in .32s var(--ease); }
 .step .lead { padding: 0 4px 16px; }
 .step .target { margin-bottom: 20px; }
